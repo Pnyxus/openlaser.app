@@ -10,6 +10,7 @@ import {
 import type { Vec2 } from 'libopenlaser/geometry';
 import { uprightIn } from './lib/placement';
 import { editor } from './state/editor.svelte';
+import { machine } from './state/machine.svelte';
 import { currentBed } from './state/work-area';
 
 function marksForBed(): CameraMarks {
@@ -38,4 +39,10 @@ export function addCameraMarks(): boolean {
   editor.commit((p) => addObjects(addLayer(p, marks.layer), [marks.object]));
   editor.select([marks.object.id]);
   return true;
+}
+
+/** Moves the head to the middle of the bed, laser off, so it is out of the camera's way at the marks. */
+export function parkHead(): void {
+  const bed = currentBed();
+  void machine.goTo({ x: bed.width / 2, y: bed.height / 2 });
 }

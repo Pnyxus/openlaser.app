@@ -4,6 +4,7 @@
  * undo the camera's perspective.
  */
 import { apply } from '../geometry/mat2d';
+import { ellipsePath } from './shapes';
 import { defaultLayer } from './layer-defaults';
 import { makeId, type MakeId } from './ids';
 import { strokeLabelPaths, strokeLabelWidth } from './stroke-label';
@@ -16,6 +17,8 @@ export interface CameraMarksOptions {
   inset: number;
   /** mm, length of each arm of a cross. */
   size: number;
+  /** mm, width of the cross's bars, burned as parallel lines so a camera can see them. */
+  thickness: number;
   /** Percent. */
   power: number;
   /** mm/min. */
@@ -24,7 +27,8 @@ export interface CameraMarksOptions {
 
 export const DEFAULT_CAMERA_MARKS: Readonly<CameraMarksOptions> = Object.freeze({
   inset: 0.12,
-  size: 12,
+  size: 24,
+  thickness: 1.2,
   power: 20,
   speed: 1000,
 });
@@ -51,12 +55,45 @@ export function cameraMarkCentres(width: number, height: number, inset: number):
   ];
 }
 
-function cross(c: Vec2, size: number): PathData[] {
+/** Spacing of the parallel lines that make up a bold bar, mm. */
+const BAR_PITCH = 0.12;
+
+function line(a: Vec2, b: Vec2): PathData {
+  return { closed: false, start: a, segments: [{ type: 'L', to: b }] };
+}
+
+/**
+ * A bold cross with a ring around its centre. The first two paths are the centre lines (found
+ * again by `cameraMarkPointsOf`); the rest thicken the bars and draw the ring.
+ */
+function cross(c: Vec2, size: number, thickness: number): PathData[] {
   const h = size / 2;
-  return [
-    { closed: false, start: { x: c.x - h, y: c.y }, segments: [{ type: 'L', to: { x: c.x + h, y: c.y } }] },
-    { closed: false, start: { x: c.x, y: c.y - h }, segments: [{ type: 'L', to: { x: c.x, y: c.y + h } }] },
+  const paths = [
+    line({ x: c.x - h, y: c.y }, { x: c.x + h, y: c.y }),
+    line({ x: c.x, y: c.y - h }, { x: c.x, y: c.y + h }),
   ];
+  const steps = Math.max(0, Math.floor(thickness / 2 / BAR_PITCH));
+  for (let k = 1; k <= steps; k++) {
+    for (const o of [k * BAR_PITCH, -k * BAR_PITCH]) {
+      paths.push(line({ x: c.x - h, y: c.y + o }, { x: c.x + h, y: c.y + o }));
+      paths.push(line({ x: c.x + o, y: c.y + h }, { x: c.x + o, y: c.y - h }));
+    }
+  }
+  const r = size * 0.32;
+  for (const rr of [r, r + BAR_PITCH, r + 2 * BAR_PITCH]) {
+    const ring = ellipsePath(2 * rr, 2 * rr);
+    const shift = (p: Vec2) => ({ x: p.x + c.x - rr, y: p.y + c.y - rr });
+    paths.push({
+      closed: true,
+      start: shift(ring.start),
+      segments: ring.segments.map((seg) =>
+        seg.type === 'C'
+          ? { type: 'C', c1: shift(seg.c1), c2: shift(seg.c2), to: shift(seg.to) }
+          : { type: 'L', to: shift(seg.to) },
+      ),
+    });
+  }
+  return paths;
 }
 
 /**
@@ -74,13 +111,19 @@ export function cameraMarks(
   const place = config.place ?? [1, 0, 0, 1, 0, 0];
   const id = config.id ?? makeId;
   const centres = cameraMarkCentres(width, height, Math.min(Math.max(o.inset, 0.02), 0.45));
-  const label = o.size / 2;
+  const label = o.size / 2.5;
   const paths = centres.flatMap((c, k) => {
     const text = String(k + 1);
-    // Numbers sit above the cross, on the side towards the middle of the bed.
+    // Numbers sit above the cross, outside the ring, on the side towards the middle of the bed.
     const inward = c.x < width / 2;
-    const x = inward ? c.x + label * 0.4 : c.x - label * 0.4 - strokeLabelWidth(text, label);
-    return [...cross(c, o.size), ...strokeLabelPaths(text, label, { x, y: c.y + label * 0.4 })];
+    const gap = o.size * 0.4;
+    const x = inward ? c.x + gap : c.x - gap - strokeLabelWidth(text, label);
+    const at = { x, y: c.y + gap };
+    // Drawn three times, a hair apart, so the numbers read as bold.
+    const number = [0, BAR_PITCH, 2 * BAR_PITCH].flatMap((d) =>
+      strokeLabelPaths(text, label, { x: at.x + d, y: at.y }),
+    );
+    return [...cross(c, o.size, o.thickness), ...number];
   });
   const layer = defaultLayer({
     id: id(),

@@ -3,7 +3,8 @@
   import { toast } from '$lib/ui/toasts.svelte';
   import type { Vec2 } from 'libopenlaser/geometry';
   import { DEFAULT_IMAGE_POINTS, fitsFrame, isConvexQuad } from '../lib/camera-calibration';
-  import { cameraMarkPoints } from '../camera-marks';
+  import { cameraMarkPoints, parkHead } from '../camera-marks';
+  import { machine } from '../state/machine.svelte';
   import { camera } from '../state/camera.svelte';
   import { profiles } from '../state/profiles.svelte';
 
@@ -184,6 +185,14 @@
   {#snippet footer()}
     <button type="button" class="btn" onclick={() => capture(false)} disabled={camera.status !== 'on'}
       >Retake</button
+    >
+    <button
+      type="button"
+      class="btn"
+      disabled={!machine.connected || machine.jobActive}
+      title="Moves the head to the middle of the bed with the laser off. Retake once it stops"
+      onclick={parkHead}
+      data-testid="camera-align-park">Park head</button
     >
     <span class="spacer"></span>
     <button type="button" class="btn" onclick={() => (open = false)}>Cancel</button>

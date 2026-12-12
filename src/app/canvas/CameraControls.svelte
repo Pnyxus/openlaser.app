@@ -3,12 +3,15 @@
   import Camera from '@lucide/svelte/icons/camera';
   import Crosshair from '@lucide/svelte/icons/crosshair';
   import Snowflake from '@lucide/svelte/icons/snowflake';
+  import Move from '@lucide/svelte/icons/move';
   import Toggle from '$lib/ui/Toggle.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
   import { fitsFrame } from '../lib/camera-calibration';
   import { addCameraMarks } from '../camera-marks';
   import { camera } from '../state/camera.svelte';
   import { editor } from '../state/editor.svelte';
+  import { parkHead } from '../camera-marks';
+  import { machine } from '../state/machine.svelte';
   import { profiles } from '../state/profiles.svelte';
   import CameraAlignDialog from './CameraAlignDialog.svelte';
 
@@ -131,6 +134,14 @@
               ><Crosshair size={14} />Align</button
             >
           </div>
+          <button
+            type="button"
+            class="btn"
+            disabled={!machine.connected || machine.jobActive}
+            title="Moves the head to the middle of the bed with the laser off"
+            onclick={parkHead}
+            data-testid="camera-park"><Move size={14} />Park head in the middle</button
+          >
         </div>
         <button type="button" class="btn ghost" onclick={() => camera.stop()} data-testid="camera-off"
           >Turn off</button

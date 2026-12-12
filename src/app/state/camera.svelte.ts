@@ -5,6 +5,7 @@
  * remembered in this browser, alignments per machine profile.
  */
 import { parseCalibration, type CameraCalibration } from '../lib/camera-calibration';
+import type { BedRaster } from '../lib/camera-items';
 
 const KEY = 'openlaser.camera.v1';
 /** Redraws at most this often, so a 30 fps camera does not redraw the whole scene 30 times a second. */
@@ -48,9 +49,14 @@ class Camera {
   visible = $state(true);
   /** Hold the last frame. */
   frozen = $state(false);
+  /** The held frame while frozen. */
+  readonly still: HTMLCanvasElement | null =
+    typeof document === 'undefined' ? null : document.createElement('canvas');
   /** Frame size in px once the stream plays. */
   size = $state.raw<{ width: number; height: number } | null>(null);
   private calibrations = $state.raw<Record<string, CameraCalibration>>({});
+  /** Photos of the empty bed for automatic batch, per profile, for this visit; dropped on re-align. */
+  private emptyBeds = $state.raw<Record<string, BedRaster>>({});
 
   readonly video: HTMLVideoElement | null =
     typeof document === 'undefined' ? null : document.createElement('video');
@@ -77,7 +83,20 @@ class Camera {
     return this.calibrations[profileId] ?? null;
   }
 
+  emptyBed(profileId: string): BedRaster | null {
+    return this.emptyBeds[profileId] ?? null;
+  }
+
+  setEmptyBed(profileId: string, raster: BedRaster | null): void {
+    const next = { ...this.emptyBeds };
+    if (raster) next[profileId] = raster;
+    else delete next[profileId];
+    this.emptyBeds = next;
+  }
+
   setCalibration(profileId: string, c: CameraCalibration | null): void {
+    // An empty-bed photo straightened with the old alignment no longer lines up.
+    this.setEmptyBed(profileId, null);
     const next = { ...this.calibrations };
     if (c) next[profileId] = c;
     else delete next[profileId];
@@ -90,6 +109,22 @@ class Camera {
     this.opacity = Math.min(Math.max(v, 0.1), 1);
     this.save();
     this.notify();
+  }
+
+  /** Holds the current frame, or goes live again. */
+  setFrozen(frozen: boolean): void {
+    if (frozen && this.still && this.video && this.size) {
+      this.still.width = this.size.width;
+      this.still.height = this.size.height;
+      this.still.getContext('2d')?.drawImage(this.video, 0, 0, this.size.width, this.size.height);
+    }
+    this.frozen = frozen;
+    this.notify();
+  }
+
+  /** What to draw: the held frame while frozen, the live video otherwise. */
+  get source(): HTMLVideoElement | HTMLCanvasElement | null {
+    return this.frozen ? this.still : this.video;
   }
 
   /** Called when a new frame is worth drawing; returns the unsubscribe function. */

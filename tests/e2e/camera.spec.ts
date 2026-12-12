@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { alignCameraAndSeeIt, connectVirtual, newProject, prepare } from './helpers';
+import { alignCameraAndSeeIt, connectVirtual, dragOnCanvas, newProject, prepare } from './helpers';
 
 // Chromium's built-in fake camera: a 640 × 480 test pattern, allowed without a prompt.
 test.use({
@@ -74,4 +74,27 @@ test('parks the head in the middle of the bed, out of the way of the marks', asy
 test('draws the camera image on the bed once aligned', async ({ page }) => {
   await newProject(page);
   await alignCameraAndSeeIt(page);
+});
+
+test('batch: places a copy of the design on each item the camera finds', async ({ page }) => {
+  await newProject(page);
+  await alignCameraAndSeeIt(page);
+  await page.getByTestId('tool-rect').click();
+  await dragOnCanvas(page, [0.45, 0.45], [0.5, 0.5]);
+  await expect(page.getByTestId('status-bar')).toContainText('1 object');
+
+  // Frozen, the bed looks the same as the empty-bed photo: nothing to find.
+  await page.getByTestId('camera-button').click();
+  const menu = page.getByTestId('camera-menu');
+  await menu.getByTestId('camera-freeze').click();
+  await expect(menu.getByTestId('camera-place')).toBeDisabled();
+  await menu.getByTestId('camera-empty-bed').click();
+  await menu.getByTestId('camera-place').click();
+  await expect(page.getByText('No items found')).toBeVisible();
+
+  // Live again, the fake camera's turning disc has moved: that change is an item.
+  await menu.getByTestId('camera-freeze').click();
+  await page.waitForTimeout(1500);
+  await menu.getByTestId('camera-place').click();
+  await expect(page.getByText(/Placed on \d+ items?/)).toBeVisible();
 });

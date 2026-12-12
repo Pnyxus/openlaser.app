@@ -14,6 +14,7 @@
   import { machine } from '../state/machine.svelte';
   import { profiles } from '../state/profiles.svelte';
   import CameraAlignDialog from './CameraAlignDialog.svelte';
+  import CameraBatch from './CameraBatch.svelte';
 
   /** The bed camera: pick a camera, show it on the bed, and line it up with burned marks. */
   let open = $state(false);
@@ -109,10 +110,7 @@
           type="button"
           class="btn"
           aria-pressed={camera.frozen}
-          onclick={() => {
-            camera.frozen = !camera.frozen;
-            camera.notify();
-          }}
+          onclick={() => camera.setFrozen(!camera.frozen)}
           data-testid="camera-freeze"><Snowflake size={14} />{camera.frozen ? 'Live' : 'Freeze'}</button
         >
 
@@ -143,6 +141,9 @@
             data-testid="camera-park"><Move size={14} />Park head in the middle</button
           >
         </div>
+        {#if aligned}
+          <CameraBatch />
+        {/if}
         <button type="button" class="btn ghost" onclick={() => camera.stop()} data-testid="camera-off"
           >Turn off</button
         >

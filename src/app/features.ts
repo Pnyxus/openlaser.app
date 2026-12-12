@@ -53,6 +53,7 @@ export const NOTABLE_FEATURES = [
   'job-control',
   'job-ghost',
   'bed-camera',
+  'camera-batch',
   'burning-layer',
   'overrides',
   'stop-esc',

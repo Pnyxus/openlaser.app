@@ -52,6 +52,7 @@ export const NOTABLE_FEATURES = [
   'frame-loop',
   'job-control',
   'job-ghost',
+  'bed-camera',
   'burning-layer',
   'overrides',
   'stop-esc',

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { connectVirtual, newProject, prepare } from './helpers';
+import { alignCameraAndSeeIt, connectVirtual, newProject, prepare } from './helpers';
 
 // Chromium's built-in fake camera: a 640 × 480 test pattern, allowed without a prompt.
 test.use({
@@ -69,4 +69,9 @@ test('parks the head in the middle of the bed, out of the way of the marks', asy
   await menu.getByTestId('camera-park').click();
   await expect(page.getByTestId('position')).toContainText('X 200.000', { timeout: 15_000 });
   await expect(page.getByTestId('position')).toContainText('Y 200.000');
+});
+
+test('draws the camera image on the bed once aligned', async ({ page }) => {
+  await newProject(page);
+  await alignCameraAndSeeIt(page);
 });

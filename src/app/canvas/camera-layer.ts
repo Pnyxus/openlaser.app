@@ -17,7 +17,7 @@ export function drawCamera(ctx: CanvasRenderingContext2D, view: View, bed: BedFr
   warp ??= new CameraWarp();
   // A frozen frame keeps the last picture; the warp canvas holds it.
   if (!camera.frozen || warp.canvas.width <= 1) {
-    if (!warp.render(camera.video, h, bed.width, bed.height)) return;
+    if (!warp.render(camera.video, h, bed.width, bed.height, camera.size)) return;
   }
   ctx.save();
   ctx.globalAlpha = camera.opacity;

@@ -7,3 +7,4 @@ export * from './path';
 export * from './polygon';
 export * from './clipper';
 export * from './homography';
+export * from './hull';

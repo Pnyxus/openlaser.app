@@ -1,5 +1,12 @@
 /** Camera alignment marks: four numbered crosses near the bed's corners, burned like any job. */
-import { addLayer, addObjects, cameraMarks, type CameraMarks } from 'libopenlaser/project';
+import {
+  addLayer,
+  addObjects,
+  CAMERA_MARKS_LAYER,
+  cameraMarkPointsOf,
+  cameraMarks,
+  type CameraMarks,
+} from 'libopenlaser/project';
 import type { Vec2 } from 'libopenlaser/geometry';
 import { uprightIn } from './lib/placement';
 import { editor } from './state/editor.svelte';
@@ -11,8 +18,16 @@ function marksForBed(): CameraMarks {
   return cameraMarks(bed.width, bed.height, {}, { place });
 }
 
-/** Bed positions of the four crosses on the current bed, in mark order. */
+/**
+ * Bed positions of the four crosses, in mark order: from the marks in the design, wherever they
+ * were moved or scaled to, or where Add marks puts them when the design has none.
+ */
 export function cameraMarkPoints(): Vec2[] {
+  for (const o of editor.project?.objects ?? []) {
+    if (o.kind !== 'vector' || o.name !== CAMERA_MARKS_LAYER) continue;
+    const points = cameraMarkPointsOf(o);
+    if (points) return points;
+  }
   return marksForBed().points;
 }
 

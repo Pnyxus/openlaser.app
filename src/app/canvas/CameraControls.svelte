@@ -26,7 +26,7 @@
   function addMarks() {
     if (!addCameraMarks()) return;
     open = false;
-    toast.success('Marks added. Burn them on a flat sheet, leave it in place, then align.');
+    toast.success('Marks added. Move or shrink them to clear the camera, frame, burn, then align.');
   }
 
   function align() {

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { compileJob } from 'libopenlaser/cam';
 import { apply, pathsBounds } from 'libopenlaser/geometry';
-import { CAMERA_MARKS_LAYER, cameraMarkCentres, cameraMarks } from 'libopenlaser/project/camera-marks';
+import {
+  CAMERA_MARKS_LAYER,
+  cameraMarkCentres,
+  cameraMarkPointsOf,
+  cameraMarks,
+} from 'libopenlaser/project/camera-marks';
 import { compileInput, profile, project } from '../cam/fixtures';
 
 let n = 0;
@@ -56,5 +61,25 @@ describe('camera marks', () => {
     const text = plan.gcode.join('\n');
     expect(text).toMatch(/S150/);
     expect(text).toMatch(/F1200/);
+  });
+});
+
+describe('camera mark points of a placed object', () => {
+  it('finds the crosses where the marks were moved and scaled to', () => {
+    const marks = cameraMarks(400, 400, { inset: 0.1 }, { id });
+    expect(cameraMarkPointsOf(marks.object)).toEqual(marks.points);
+    // Half size, moved 30 mm towards the front (lower y) and 20 mm right.
+    const moved = { ...marks.object, transform: [0.5, 0, 0, 0.5, 20, -30] as typeof marks.object.transform };
+    expect(cameraMarkPointsOf(moved)).toEqual([
+      { x: 40, y: 150 },
+      { x: 200, y: 150 },
+      { x: 200, y: -10 },
+      { x: 40, y: -10 },
+    ]);
+  });
+
+  it('is null for other art', () => {
+    const marks = cameraMarks(400, 400, {}, { id });
+    expect(cameraMarkPointsOf({ ...marks.object, paths: marks.object.paths.slice(0, 5) })).toBeNull();
   });
 });

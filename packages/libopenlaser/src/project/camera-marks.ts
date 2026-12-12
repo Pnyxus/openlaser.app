@@ -101,3 +101,23 @@ export function cameraMarks(
   };
   return { layer, object, points: centres.map((c) => apply(place, c)) };
 }
+
+/**
+ * Bed positions of the four crosses in a marks object, wherever it was moved or scaled to, in
+ * mark order. Null when the object does not hold four crosses.
+ */
+export function cameraMarkPointsOf(object: Pick<VectorObject, 'paths' | 'transform'>): Vec2[] | null {
+  const ends = (p: PathData): [Vec2, Vec2] | null =>
+    !p.closed && p.segments.length === 1 && p.segments[0].type === 'L' ? [p.start, p.segments[0].to] : null;
+  const centres: Vec2[] = [];
+  for (let k = 0; k + 1 < object.paths.length && centres.length < 4; k++) {
+    const h = ends(object.paths[k]);
+    const v = ends(object.paths[k + 1]);
+    if (!h || !v || h[0].y !== h[1].y || v[0].x !== v[1].x) continue;
+    const c = { x: (h[0].x + h[1].x) / 2, y: h[0].y };
+    if (Math.abs(c.x - v[0].x) > 1e-9 || Math.abs(c.y - (v[0].y + v[1].y) / 2) > 1e-9) continue;
+    centres.push(c);
+    k++;
+  }
+  return centres.length === 4 ? centres.map((c) => apply(object.transform, c)) : null;
+}
